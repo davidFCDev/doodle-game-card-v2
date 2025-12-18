@@ -1,0 +1,2322 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=no"
+    />
+    <title>Doodle Cards Game</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@farcade/game-sdk@latest/dist/index.min.js"></script>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background: url("https://boardroom.tv/wp-content/uploads/2022/09/FciEPMdWIAEG5ax.jpg")
+          no-repeat center center fixed;
+        background-size: cover;
+        font-family: "Bubblegum Sans", sans-serif;
+        overflow: hidden;
+        touch-action: none;
+      }
+      #gameContainer {
+        width: 100%;
+        max-width: 500px;
+        height: 100vh;
+        max-height: 1000px;
+        position: relative;
+      }
+      canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        image-rendering: pixelated;
+      }
+      #tutorial,
+      #cardStealScreen,
+      #cardSelectionScreen {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+            rgba(255, 245, 157, 0.85),
+            /* Pastel yellow */ rgba(255, 245, 157, 0.85)
+          ),
+          url("https://boardroom.tv/wp-content/uploads/2022/09/FciEPMdWIAEG5ax.jpg")
+            no-repeat center center fixed;
+        background-size: cover;
+        color: #333333;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 10px;
+        box-sizing: border-box;
+        z-index: 10;
+        font-family: "Bubblegum Sans", sans-serif;
+        background-image: url("https://www.transparenttextures.com/patterns/paper-fibers.png");
+        background-size: contain;
+      }
+      #tutorial h1,
+      #cardStealScreen h1,
+      #cardSelectionScreen h1 {
+        font-size: 48px;
+        margin-bottom: 20px;
+        color: #ff9999; /* Pastel coral */
+        text-shadow: -2px -2px 0 black, 2px -2px 0 black, -2px 2px 0 black,
+          2px 2px 0 black, -2px 0px 0 black, 2px 0px 0 black, 0px 2px 0 black,
+          0px -2px 0 black; /* Solid shadow outline */
+      }
+      #tutorial p,
+      #cardStealScreen p,
+      #cardSelectionScreen p {
+        font-size: 20px;
+        margin: 8px 50px;
+        color: #1a1a1a;
+      }
+      #tutorial button,
+      #cardStealScreen button,
+      #cardSelectionScreen button {
+        width: 70%;
+        margin: 5px;
+        margin-top: 10px;
+        padding: 15px 30px;
+        font-size: 22px;
+        background: #7ac7e8; /* Pastel blue */
+        color: #333333;
+        border: 3px solid #333333;
+        border-radius: 15px;
+        cursor: pointer;
+        font-family: "Bubblegum Sans", sans-serif;
+        font-weight: bold;
+        transition: transform 0.2s, background 0.2s;
+        box-shadow: 3px 3px 6px rgba(0, 0, 0, 0.2);
+      }
+      #tutorial button:hover,
+      #cardStealScreen button:hover,
+      #cardSelectionScreen button:hover {
+        transform: scale(1.1);
+        background: #a0d8f0; /* Lighter pastel blue */
+      }
+      #tutorial #startButton,
+      #cardSelectionScreen #confirmButton {
+        background: #ff9999; /* Pastel coral */
+      }
+      #tutorial #startButton:hover,
+      #cardSelectionScreen #confirmButton:hover {
+        background: #ffb3b3; /* Lighter coral */
+      }
+      #tutorial #rulesButton {
+        background: #7ac7e8;
+        position: relative;
+      }
+
+      #rulesModal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #ffb3b3;
+        z-index: 20;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        box-sizing: border-box;
+        background-image: url("https://www.transparenttextures.com/patterns/paper-fibers.png");
+        background-size: cover;
+      }
+      #rulesModal .modal-content {
+        background: rgba(255, 245, 157, 0.85);
+        color: #333333;
+        padding: 16px;
+        max-width: 400px;
+        width: 100%;
+        max-height: 80vh;
+        border: 3px solid #333333;
+        border-radius: 15px;
+        font-family: "Bubblegum Sans", sans-serif;
+        font-size: 18px;
+        text-align: left;
+        line-height: 1.5;
+        box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.2);
+        display: flex;
+        flex-direction: column;
+      }
+      #rulesModal .modal-content .rules-scroll {
+        max-height: calc(80vh - 120px); /* Adjust for header and button */
+        overflow-y: auto;
+        overflow-x: hidden; /* Prevent horizontal scroll */
+        margin-bottom: 10px;
+        padding-right: 10px;
+        box-sizing: border-box;
+      }
+      #rulesModal .modal-content .rules-scroll::-webkit-scrollbar {
+        width: 8px;
+      }
+      #rulesModal .modal-content .rules-scroll::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.1);
+        border-radius: 4px;
+      }
+      #rulesModal .modal-content .rules-scroll::-webkit-scrollbar-thumb {
+        background: #ff9999;
+        border-radius: 4px;
+      }
+      #rulesModal .modal-content .rules-scroll::-webkit-scrollbar-thumb:hover {
+        background: #a0d8f0;
+      }
+      #rulesModal .modal-content h2 {
+        font-family: "Bubblegum Sans", sans-serif;
+        font-size: 28px;
+        margin-bottom: 10px;
+        color: #ff9999;
+        text-shadow: -2px -2px 0 black, 2px -2px 0 black, -2px 2px 0 black,
+          2px 2px 0 black, -2px 0px 0 black, 2px 0px 0 black, 0px 2px 0 black,
+          0px -2px 0 black;
+      }
+      #rulesModal .modal-content p {
+        margin: 10px 0;
+        color: #333333;
+        word-wrap: break-word; /* Ensure text wraps within container */
+      }
+      #rulesModal .modal-content .rule-name {
+        font-size: 22px;
+        font-weight: bold;
+        letter-spacing: 1px;
+        color: #000000;
+      }
+      #rulesModal .modal-content .rule-image {
+        width: 100%;
+        max-width: 300px;
+        height: auto;
+        margin: 10px auto;
+        display: block;
+        border: 2px solid #333333;
+        border-radius: 10px;
+        box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+      }
+      #rulesModal .modal-content button {
+        padding: 10px 20px;
+        font-size: 18px;
+        background: #ff9999;
+        color: #333333;
+        border: 3px solid #333333;
+        border-radius: 10px;
+        cursor: pointer;
+        font-family: "Bubblegum Sans", sans-serif;
+        font-weight: bold;
+        transition: transform 0.2s, background 0.2s;
+        align-self: center;
+      }
+      #rulesModal .modal-content button:hover {
+        background: #a0d8f0;
+        transform: scale(1.05);
+      }
+      #cardStealScreen .card-container,
+      #cardSelectionScreen .card-container {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        margin: 20px 0;
+      }
+      #cardStealScreen .card,
+      #cardSelectionScreen .card {
+        width: 90px;
+        height: 126px;
+        cursor: pointer;
+        transition: transform 0.2s;
+        position: relative;
+        border: 2px solid #333333;
+        border-radius: 10px;
+      }
+      #cardStealScreen .card:hover,
+      #cardSelectionScreen .card:hover {
+        transform: scale(1.05);
+      }
+      #cardStealScreen .card.selected,
+      #cardSelectionScreen .card.selected {
+        border: 3px solid #ff9999;
+        transform: scale(1.05);
+      }
+      #cardSelectionScreen #confirmButton:disabled {
+        background: #cccccc;
+        cursor: not-allowed;
+      }
+      #cardSelectionScreen .pagination-container {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin: 10px 0;
+      }
+      #cardSelectionScreen .pagination-button {
+        width: 40px;
+        height: 30px;
+        padding: 0;
+        font-size: 16px;
+        background: #7ac7e8;
+        color: #333333;
+        border: 2px solid #333333;
+        border-radius: 8px;
+        cursor: pointer;
+        font-family: "Bubblegum Sans", sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: transform 0.2s, background 0.2s;
+      }
+      #cardSelectionScreen .pagination-button:hover {
+        transform: scale(1.05);
+        background: #a0d8f0;
+      }
+      #cardSelectionScreen .pagination-button:disabled {
+        background: #cccccc;
+        cursor: not-allowed;
+      }
+      #cardStealScreen .card canvas,
+      #cardSelectionScreen .card canvas {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
+      }
+      #infoButton {
+        position: absolute;
+        text-transform: lowercase;
+        top: 480px;
+        right: 14px;
+        width: 30px;
+        height: 30px;
+        background: rgba(255, 245, 157, 0.85);
+        color: #333333;
+        border: 2px solid #333333;
+        border-radius: 50%;
+        display: none;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        font-size: 18px;
+        font-family: "Bubblegum Sans", sans-serif;
+        z-index: 10;
+        pointer-events: auto;
+        transition: transform 0.2s;
+      }
+      #infoButton:hover {
+        transform: scale(1.05);
+        background: rgba(255, 245, 157, 0.95);
+      }
+      .canvas-score-timer {
+        font-family: "Bubblegum Sans", sans-serif;
+        font-size: 20px;
+        font-weight: bold;
+        color: #1d1d1d;
+        text-align: center;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+      }
+      .canvas-indicator-label {
+        font-family: "Bubblegum Sans", sans-serif;
+        font-size: 20px;
+        font-weight: bold;
+        text-align: center;
+        color: #252525;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+      }
+      .canvas-indicator-number {
+        font-family: "Bubblegum Sans", sans-serif;
+        font-size: 56px;
+        font-weight: bold;
+        text-align: center;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+      }
+      .canvas-start-message {
+        font-family: "Bubblegum Sans", sans-serif;
+        font-size: 30px;
+        font-weight: bold;
+        color: #333333;
+        text-align: center;
+        background: #7ac7e8;
+        padding: 10px;
+        border-radius: 10px;
+      }
+      .canvas-game-over-result {
+        font-family: "Bubblegum Sans", sans-serif;
+        font-size: 36px;
+        font-weight: bold;
+        color: #333333;
+        text-align: center;
+      }
+      .canvas-level-screen {
+        font-family: "Bubblegum Sans", sans-serif;
+        font-weight: bold;
+        text-align: center;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="gameContainer">
+      <canvas id="gameCanvas" style="display: none"></canvas>
+      <div id="tutorial">
+        <img
+          src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/Doodler%20%281%29-vNDuUzUIwuGvpWupYGYjD5BRHdw2Fn.png?0P3q"
+          alt="Doodle Cards Game Logo"
+          style="width: 300px; height: 150px; margin-bottom: 10px"
+        />
+        <p>Each card has four values that mean the value of each side.</p>
+        <p>Flip rival cards by placing one with a higher value next to it.</p>
+        <p>The one with the most cards at the end of the game wins.</p>
+        <button id="startButton" onclick="startGame()">Start</button>
+        <button id="rulesButton" onclick="openRulesModal()">Rules</button>
+      </div>
+      <div id="rulesModal">
+        <div class="modal-content">
+          <h2>Game Rules</h2>
+          <div class="rules-scroll">
+            <p>
+              The rules apply beyond the normal functioning of the cards, only
+              at certain levels.
+            </p>
+            <p>
+              <strong class="rule-name">Open:</strong> The cards to be used are
+              visible from the beginning.
+            </p>
+            <p>
+              <strong class="rule-name">Equal:</strong> If a card is placed with
+              two or more edges whose values equal those of adjacent cards (own
+              or opponent's), the opponent's adjacent cards will be turned over.
+            </p>
+            <img
+              src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/equal-x5W1omEZ1kZ3tjW6RvILWVi9ofub8s.png?DGyd"
+              alt="Equal Rule"
+              class="rule-image"
+            />
+            <p>
+              <strong class="rule-name">Sum:</strong> If a card is placed with
+              two or more edges whose sums with adjacent cards' values (own or
+              opponent's) are equal, the opponent's adjacent cards will be
+              turned over.
+            </p>
+            <img
+              src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/sum-DM3i4bszA97BnXGupdKPTy4WtKQkZc.png?IbFV"
+              alt="Sum Rule"
+              class="rule-image"
+            />
+            <p>
+              <strong class="rule-name">Chain:</strong> If Sum or Equal flips
+              two or more cards, those cards can flip adjacent opponent cards if
+              their values are higher, but only once (no further chaining).
+            </p>
+            <img
+              src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/chain-GwVz9MdWpP1A9uMdsffYOJcBDdLicv.png?S4cz"
+              alt="Chain Rule"
+              class="rule-image"
+            />
+          </div>
+          <button onclick="closeRulesModal()">Close</button>
+        </div>
+      </div>
+      <div id="cardStealScreen" style="display: none">
+        <h1>Steal a Card</h1>
+        <p>
+          Select one card from your opponent's hand to add to your collection
+        </p>
+        <div class="card-container" id="stealCardContainer"></div>
+      </div>
+      <div id="cardSelectionScreen" style="display: none">
+        <h1>Select Your Hand</h1>
+        <p>Choose 5 cards from your collection</p>
+        <div class="card-container" id="selectCardContainer"></div>
+        <button id="confirmButton" disabled>Confirm</button>
+      </div>
+      <div id="infoButton">i</div>
+      <audio id="backgroundMusic" loop>
+        <source src="" type="audio/mpeg" />
+      </audio>
+      <audio id="flipSound">
+        <source
+          src="https://lqy3lriiybxcejon.public.blob.vercel-storage.com/wknmNHLS2O2r/flipcard-bJDvwWtrcVtiVAIubenJxDbVBd1CXY.mp3?qmdN"
+          type="audio/mpeg"
+        />
+      </audio>
+    </div>
+    <script>
+      const musicTracks = [
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/audio1-rh1BfDdt4GbQfDdUkTFWCPhoGcMxEu.mp3?6BEf",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/audio2-HqROPeNOGEf1FGg3SWKejaJgnEnQ0h.mp3?quzu",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/audio3-VkEvv7QYKKOQAGHQpygmGtc8HXZXmA.mp3?oiGC",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/audio4-IwWBdai98XYDCB58u8qJbwA7kWMDSx.mp3?gte4",
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/audio5-nu8WsVR2CSdievDybTsOIR3KlIkPGH.mp3?7z5g",
+      ];
+      let availableTracks = [...musicTracks];
+      const backgroundMusic = document.getElementById("backgroundMusic");
+
+      function playNextTrack() {
+        // Si no hay pistas disponibles, reiniciar con todas las pistas
+        if (availableTracks.length === 0) {
+          availableTracks = [...musicTracks];
+        }
+        // Seleccionar una pista aleatoria
+        const randomIndex = Math.floor(Math.random() * availableTracks.length);
+        const nextTrack = availableTracks[randomIndex];
+        // Actualizar la fuente del audio y reproducir
+        backgroundMusic.src = nextTrack;
+        backgroundMusic
+          .play()
+          .catch((e) => console.error("Music play error:", e));
+        // Eliminar la pista seleccionada de las disponibles
+        availableTracks.splice(randomIndex, 1);
+      }
+
+      backgroundMusic.addEventListener("ended", playNextTrack);
+      backgroundMusic.volume = 0.2;
+      document.getElementById("flipSound").volume = 0.5;
+
+      function setMuted(isMuted) {
+        backgroundMusic.muted = isMuted;
+        document.getElementById("flipSound").muted = isMuted;
+      }
+
+      window.FarcadeSDK.on("toggle_mute", (data) => {
+        setMuted(data.isMuted);
+      });
+
+      function resetGame() {
+        level = 1;
+        playerCardBank = [];
+        playerHand = [];
+        aiHand = [];
+        initialAiHand = [];
+        totalScore = 0;
+        playerScore = 5;
+        aiScore = 5;
+        opponentName = "";
+        activeRules = [];
+        gameOver = false;
+        availableTracks = [...musicTracks]; // Reset available tracks
+        playNextTrack(); // Start a random track on reset
+        initGame();
+      }
+
+      window.FarcadeSDK.on("play_again", () => {
+        resetGame();
+      });
+
+      function startGame() {
+        tutorialVisible = false;
+        document.getElementById("tutorial").style.display = "none";
+        document.getElementById("gameCanvas").style.display = "block";
+        availableTracks = [...musicTracks]; // Reset available tracks
+        playNextTrack(); // Start the first random track
+        initGame();
+        drawRequested = true;
+        requestAnimationFrame(gameLoop);
+      }
+
+      function openRulesModal() {
+        document.getElementById("rulesModal").style.display = "flex";
+      }
+
+      function closeRulesModal() {
+        document.getElementById("rulesModal").style.display = "none";
+      }
+
+      document
+        .getElementById("infoButton")
+        .addEventListener("click", openRulesModal);
+
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      let scaleFactor = 1;
+      let board = Array(9).fill(null);
+      let playerHand = [];
+      let aiHand = [];
+      let initialAiHand = [];
+      let playerCardBank = [];
+      let currentPlayer = "player";
+      let playerScore = 5;
+      let aiScore = 5;
+      let totalScore = 0;
+      let selectedCard = null;
+      let draggingCard = null;
+      let hoveredCard = null;
+      let dragOffsetX = 0;
+      let dragOffsetY = 0;
+      let gameOver = false;
+      let tutorialVisible = true;
+      let level = 1;
+      let opponentName = "";
+      let gameTime = 0;
+      let timerInterval;
+      let flippingCards = [];
+      let highlightedCell = -1;
+      let startMessage = { text: "", opacity: 1, time: 0 };
+      let ruleMessage = { text: "", opacity: 1, time: 0 };
+      let levelScreenVisible = true;
+      let levelScreenStartTime = 0;
+      let levelScreenShown = false;
+      let cardStealScreenVisible = false;
+      let cardSelectionScreenVisible = false;
+      let drawRequested = false;
+      let activeRules = [];
+
+      const opponentNames = [
+        "Maximus Scribble",
+        "Captain Ink",
+        "ZigZag the Crooked",
+        "Mister Smudge",
+        "Loony Line",
+        "Doodlebot 3000",
+        "Evil Pen",
+        "The Eraser of Doom",
+        "Dr. Doodleline",
+        "The Phantom Blot",
+      ];
+      const boardWidthPx = 360;
+      const boardHeightPx = 504;
+      const cardWidthPx = 120;
+      const cardHeightPx = 168;
+      const handCardWidthPx = 90;
+      const handCardHeightPx = 126;
+      const aiCardWidthPx = 90;
+      const aiCardHeightPx = 126;
+      const aiHandY = 50;
+      const boardTopMargin = 20;
+      const playerHandOffset = 0;
+
+      const cardDatabase = [
+        {
+          id: 1,
+          tier: "S",
+          values: [10, 9, 5, 7],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/1-ExwYuKGLjStNRd4GiKHZndm9EKqWAt.png?ul1A",
+        },
+        {
+          id: 2,
+          tier: "S",
+          values: [5, 6, 10, 10],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/2-BU29KhME6iAmILNw9Bhsy2Icg3lFA0.png?cw6J",
+        },
+        {
+          id: 3,
+          tier: "S",
+          values: [7, 6, 8, 10],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/3-PBgAK9IJEZvszAg5FZIzGXZnoPDLcm.png?MPs6",
+        },
+        {
+          id: 4,
+          tier: "S",
+          values: [8, 10, 7, 6],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/4-slgpykChed340x6dLBeCXbaGuV5FO6.png?uBxr",
+        },
+        {
+          id: 5,
+          tier: "S",
+          values: [8, 9, 7, 8],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/5-ikFFQ3BIezTKMlTmpRznhlH7y0Fbsp.png?0BoN",
+        },
+        {
+          id: 6,
+          tier: "A",
+          values: [9, 7, 4, 7],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/6-HkEFxeGOKcNVEaR82zsukSIGBtQBks.png?hIJr",
+        },
+        {
+          id: 7,
+          tier: "A",
+          values: [3, 9, 9, 6],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/7-cHzcIh0oKwXNUtgkkKJiAU1MTGfAsQ.png?fiiZ",
+        },
+        {
+          id: 8,
+          tier: "A",
+          values: [7, 4, 7, 9],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/8-DZS8KOk2qZBi0v5tP7iW401hYVc8Qu.png?L3Rr",
+        },
+        {
+          id: 9,
+          tier: "A",
+          values: [7, 10, 5, 5],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/9-pXmUVnNky0R0ponhXo3P42ppOc04gk.png?auwC",
+        },
+        {
+          id: 10,
+          tier: "A",
+          values: [7, 8, 6, 7],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/10-wwWnkEla4IZ8qTfUHlMCAZr4WtkTyw.png?Hhyl",
+        },
+        {
+          id: 11,
+          tier: "B",
+          values: [8, 5, 3, 7],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/11-CKCZ94w9VD4RnHvHq4XxHBInsKgV8I.png?Avbq",
+        },
+        {
+          id: 12,
+          tier: "B",
+          values: [4, 7, 9, 3],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/12-cieZwEnCkpMsdVdNzpKssncWIuaIEi.png?Rpvj",
+        },
+        {
+          id: 13,
+          tier: "B",
+          values: [6, 3, 6, 8],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/13-7ZVc1rSmvtU1WAykekbx3yWYRHJQj3.png?QMKT",
+        },
+        {
+          id: 14,
+          tier: "B",
+          values: [6, 9, 5, 3],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/14-Ty3eeeUt8IdXrh5R1rajGGTKgktmRK.png?LyJR",
+        },
+        {
+          id: 15,
+          tier: "B",
+          values: [5, 8, 6, 5],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/15-LldmjA8jW9W8kxy5ueuJTlgWLU1qmI.png?Zy2s",
+        },
+        {
+          id: 16,
+          tier: "C",
+          values: [7, 3, 2, 8],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/16-1Cf3WrHYWRgpQBwsBKlNERueBe5JMS.png?4GaF",
+        },
+        {
+          id: 17,
+          tier: "C",
+          values: [3, 5, 7, 4],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/17-gUNia3iCO5WjLBxLXs1Py7I4vCNYP8.png?tyZR",
+        },
+        {
+          id: 18,
+          tier: "C",
+          values: [2, 3, 6, 8],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/18-6ysmKy5a7RuFa2BemcvTQJqFwqATfh.png?F7ev",
+        },
+        {
+          id: 19,
+          tier: "C",
+          values: [5, 9, 1, 2],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/19-otgVkkN5BljFU8K8hCbKFoVRbMf8xl.png?b8Up",
+        },
+        {
+          id: 20,
+          tier: "C",
+          values: [7, 5, 1, 4],
+          image:
+            "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/20-p4ggD281U6gzzr4yt9WxisrGIQWtZa.png?rIdo",
+        },
+      ];
+
+      const cardImages = cardDatabase.map((card) => {
+        const img = new Image();
+        img.crossOrigin = "Anonymous";
+        img.src = card.image;
+        return img;
+      });
+
+      const boardImage = new Image();
+      boardImage.crossOrigin = "Anonymous";
+      boardImage.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/tablero-rGyjVSProQPIlgl10IBuz2B7tFcG7L.png?Qgte";
+
+      const backImage = new Image();
+      backImage.crossOrigin = "Anonymous";
+      backImage.src =
+        "https://lqy3lriiybxcejon.public.blob.vercel-storage.com/060ff0c1-c339-4166-bda7-f0672943354c/backcard-hxpdXPOUTlc1k43gOnIgMAAoNMw9se.png?iZPq";
+
+      function preloadImages(images, callback) {
+        let loaded = 0;
+        const total = images.length;
+        images.forEach((img) => {
+          img.onload = () => {
+            loaded++;
+            if (loaded === total) {
+              callback();
+              requestAnimationFrame(gameLoop);
+            }
+          };
+          img.onerror = () => {
+            console.error(`Error loading image: ${img.src}`);
+            loaded++;
+            if (loaded === total) {
+              callback();
+              requestAnimationFrame(gameLoop);
+            }
+          };
+        });
+      }
+
+      function resizeCanvas() {
+        const container = document.getElementById("gameContainer");
+        const width = Math.min(container.clientWidth, 500);
+        const height = Math.min(container.clientHeight, 1000);
+        scaleFactor = width / 500;
+        canvas.width = width;
+        canvas.height = height;
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        console.log(
+          `Canvas resized: width=${width}, height=${height}, scaleFactor=${scaleFactor}`
+        );
+        drawRequested = true;
+      }
+
+      function getTierDistribution(level) {
+        const playerDist = { C: 3, B: 2 };
+        let aiDist;
+        switch (level) {
+          case 1:
+            aiDist = { C: 5 }; // Solo cartas C para IA
+            break;
+          case 2:
+            aiDist = { C: 3, B: 2 }; // Más cartas C, sin A
+            break;
+          case 3:
+            aiDist = { B: 3, A: 2 };
+            break;
+          case 4:
+            aiDist = { B: 3, A: 1, S: 1 };
+            break;
+          case 5:
+            aiDist = { A: 3, S: 2 };
+            break;
+          case 6:
+            aiDist = { A: 2, S: 3 };
+            break;
+          case 7:
+            aiDist = { A: 1, S: 4 };
+            break;
+          default:
+            aiDist = { S: 5 };
+        }
+        return { player: playerDist, ai: aiDist };
+      }
+
+      function generateHand(distribution, owner, availableCards) {
+        const hand = [];
+        const tiers = Object.keys(distribution);
+        let tempCards = [...availableCards];
+        for (const tier of tiers) {
+          const count = distribution[tier] || 0;
+          const tierCards = tempCards.filter((card) => card.tier === tier);
+          for (let i = 0; i < count && tierCards.length > 0; i++) {
+            const index = Math.floor(Math.random() * tierCards.length);
+            const card = {
+              ...tierCards[index],
+              owner,
+              imageIndex: cardDatabase.findIndex(
+                (c) => c.id === tierCards[index].id
+              ),
+            };
+            hand.push(card);
+            tempCards = tempCards.filter((c) => c.id !== card.id);
+            tierCards.splice(index, 1);
+          }
+        }
+        while (hand.length < 5 && tempCards.length > 0) {
+          const index = Math.floor(Math.random() * tempCards.length);
+          const card = {
+            ...tempCards[index],
+            owner,
+            imageIndex: cardDatabase.findIndex(
+              (c) => c.id === tempCards[index].id
+            ),
+          };
+          hand.push(card);
+          tempCards = tempCards.filter((c) => c.id !== card.id);
+        }
+        return hand.slice(0, 5);
+      }
+
+      function getLevelRules(level) {
+        if (level === 1) return ["Open"];
+        if (level === 2) return ["Open", "Sum"];
+        if (level === 3) return ["Equal"];
+        if (level === 4) return ["Sum", "Chain"];
+        if (level === 5) return ["Sum"];
+        if (level === 6) return ["Equal", "Chain"];
+        if (level === 7) return ["Equal"];
+        if (level === 8) return ["Sum", "Chain"];
+        if (level === 9) return ["Sum"];
+        if (level === 10) return ["Equal", "Chain"];
+        const cycle = ["Sum", "Equal,Chain", "Sum"];
+        const ruleIndex = (level - 11) % 3;
+        return cycle[ruleIndex].split(",");
+      }
+
+      function drawCardValues(canvas, card) {
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.font = `bold 14px Arial`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const offsetX = 18;
+        const offsetY = 18;
+        const spacing = 7;
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 3;
+        ctx.strokeText(
+          card.values[0] === 10 ? "A" : card.values[0],
+          offsetX,
+          offsetY - spacing
+        );
+        ctx.fillText(
+          card.values[0] === 10 ? "A" : card.values[0],
+          offsetX,
+          offsetY - spacing
+        );
+        ctx.strokeText(
+          card.values[1] === 10 ? "A" : card.values[1],
+          offsetX + spacing,
+          offsetY
+        );
+        ctx.fillText(
+          card.values[1] === 10 ? "A" : card.values[1],
+          offsetX + spacing,
+          offsetY
+        );
+        ctx.strokeText(
+          card.values[2] === 10 ? "A" : card.values[2],
+          offsetX,
+          offsetY + spacing
+        );
+        ctx.fillText(
+          card.values[2] === 10 ? "A" : card.values[2],
+          offsetX,
+          offsetY + spacing
+        );
+        ctx.strokeText(
+          card.values[3] === 10 ? "A" : card.values[3],
+          offsetX - spacing,
+          offsetY
+        );
+        ctx.fillText(
+          card.values[3] === 10 ? "A" : card.values[3],
+          offsetX - spacing,
+          offsetY
+        );
+      }
+
+      function initGame() {
+        playerScore = 5;
+        aiScore = 5;
+        board = Array(9).fill(null);
+        playerHand = [];
+        aiHand = [];
+        initialAiHand = [];
+        flippingCards = [];
+        gameOver = false;
+        gameTime = 0;
+        selectedCard = null;
+        draggingCard = null;
+        hoveredCard = null;
+        highlightedCell = -1;
+        startMessage = { text: "", opacity: 0, time: 0 };
+        ruleMessage = { text: "", opacity: 0, time: 0 };
+        levelScreenVisible = true;
+        levelScreenStartTime = Date.now();
+        levelScreenShown = false;
+        cardStealScreenVisible = false;
+        cardSelectionScreenVisible = false;
+
+        opponentName = opponentNames[(level - 1) % opponentNames.length];
+        activeRules = getLevelRules(level);
+
+        if (playerCardBank.length === 0) {
+          const initialCards = cardDatabase.filter((card) =>
+            ["B", "C"].includes(card.tier)
+          );
+          let tempCards = [...initialCards];
+          for (let i = 0; i < 5 && tempCards.length > 0; i++) {
+            const index = Math.floor(Math.random() * tempCards.length);
+            const card = {
+              ...tempCards[index],
+              owner: "player",
+              imageIndex: cardDatabase.findIndex(
+                (c) => c.id === tempCards[index].id
+              ),
+            };
+            playerCardBank.push(card);
+            tempCards.splice(index, 1);
+          }
+        }
+
+        const distributions = getTierDistribution(level);
+        initialAiHand = generateHand(distributions.ai, "ai", cardDatabase);
+        aiHand = [...initialAiHand];
+        if (level === 1) {
+          const lowTierCards = playerCardBank.filter((card) =>
+            ["B", "C"].includes(card.tier)
+          );
+          playerHand = generateHand({ C: 3, B: 2 }, "player", lowTierCards);
+        }
+
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          gameTime++;
+          drawRequested = true;
+        }, 1000);
+
+        if (level > 1) {
+          setTimeout(() => {
+            levelScreenVisible = false;
+            showCardSelectionScreen();
+          }, 3000);
+        } else {
+          setTimeout(() => {
+            levelScreenVisible = false;
+            currentPlayer = Math.random() < 0.5 ? "player" : "ai";
+            startMessage = {
+              text:
+                currentPlayer === "player" ? "Player Starts!" : "AI Starts!",
+              opacity: 1,
+              time: Date.now(),
+            };
+            if (currentPlayer === "ai") setTimeout(aiMove, 1000);
+            drawRequested = true;
+          }, 3000);
+        }
+        drawRequested = true;
+      }
+
+      function showCardStealScreen() {
+        cardStealScreenVisible = true;
+        document.getElementById("cardStealScreen").style.display = "flex";
+        document.getElementById("infoButton").style.display = "none";
+        const container = document.getElementById("stealCardContainer");
+        container.innerHTML = "";
+        initialAiHand.forEach((card, index) => {
+          const cardElement = document.createElement("div");
+          cardElement.className = "card";
+          cardElement.style.backgroundImage = `url(${card.image})`;
+          cardElement.style.backgroundSize = "cover";
+          cardElement.dataset.index = index;
+
+          const canvas = document.createElement("canvas");
+          canvas.width = 90;
+          canvas.height = 126;
+          drawCardValues(canvas, card);
+          cardElement.appendChild(canvas);
+
+          cardElement.addEventListener("click", () => {
+            container
+              .querySelectorAll(".card")
+              .forEach((el) => el.classList.remove("selected"));
+            cardElement.classList.add("selected");
+            playerCardBank.push({
+              ...card,
+              owner: "player",
+              imageIndex: card.imageIndex,
+            });
+            document.getElementById("cardStealScreen").style.display = "none";
+            cardStealScreenVisible = false;
+            level++;
+            initGame();
+          });
+          container.appendChild(cardElement);
+        });
+        drawRequested = true;
+      }
+
+      function showCardSelectionScreen() {
+        cardSelectionScreenVisible = true;
+        document.getElementById("cardSelectionScreen").style.display = "flex";
+        document.getElementById("infoButton").style.display = "none";
+        const container = document.getElementById("selectCardContainer");
+        const confirmButton = document.getElementById("confirmButton");
+        container.innerHTML = "";
+
+        const cardsPerPage = 6;
+        let currentPage = 0;
+        const selectedCards = [];
+
+        function renderCards() {
+          container.innerHTML = "";
+          const start = currentPage * cardsPerPage;
+          const end = Math.min(start + cardsPerPage, playerCardBank.length);
+          const currentCards = playerCardBank.slice(start, end);
+
+          const cardContainer = document.createElement("div");
+          cardContainer.className = "card-container";
+          currentCards.forEach((card, index) => {
+            const globalIndex = start + index;
+            const cardElement = document.createElement("div");
+            cardElement.className = "card";
+            cardElement.style.backgroundImage = `url(${card.image})`;
+            cardElement.style.backgroundSize = "cover";
+            cardElement.dataset.index = globalIndex;
+
+            const canvas = document.createElement("canvas");
+            canvas.width = 90;
+            canvas.height = 126;
+            drawCardValues(canvas, card);
+            cardElement.appendChild(canvas);
+
+            cardElement.addEventListener("click", () => {
+              if (cardElement.classList.contains("selected")) {
+                cardElement.classList.remove("selected");
+                const idx = selectedCards.indexOf(globalIndex);
+                if (idx !== -1) selectedCards.splice(idx, 1);
+              } else if (selectedCards.length < 5) {
+                cardElement.classList.add("selected");
+                selectedCards.push(globalIndex);
+              }
+              confirmButton.disabled = selectedCards.length !== 5;
+            });
+            cardContainer.appendChild(cardElement);
+
+            if (selectedCards.includes(globalIndex)) {
+              cardElement.classList.add("selected");
+            }
+          });
+          container.appendChild(cardContainer);
+
+          const paginationContainer = document.createElement("div");
+          paginationContainer.className = "pagination-container";
+
+          const prevButton = document.createElement("button");
+          prevButton.className = "pagination-button";
+          prevButton.textContent = "←";
+          prevButton.disabled = currentPage === 0;
+          prevButton.addEventListener("click", () => {
+            if (currentPage > 0) {
+              currentPage--;
+              renderCards();
+            }
+          });
+
+          const nextButton = document.createElement("button");
+          nextButton.className = "pagination-button";
+          nextButton.textContent = "→";
+          nextButton.disabled = end >= playerCardBank.length;
+          nextButton.addEventListener("click", () => {
+            if (end < playerCardBank.length) {
+              currentPage++;
+              renderCards();
+            }
+          });
+
+          paginationContainer.appendChild(prevButton);
+          paginationContainer.appendChild(nextButton);
+          container.appendChild(paginationContainer);
+        }
+
+        renderCards();
+        confirmButton.disabled = true;
+        confirmButton.onclick = () => {
+          if (selectedCards.length === 5) {
+            playerHand = selectedCards.map((idx) => ({
+              ...playerCardBank[idx],
+              owner: "player",
+              imageIndex: playerCardBank[idx].imageIndex,
+            }));
+            document.getElementById("cardSelectionScreen").style.display =
+              "none";
+            cardSelectionScreenVisible = false;
+            const distributions = getTierDistribution(level);
+            initialAiHand = generateHand(distributions.ai, "ai", cardDatabase);
+            aiHand = [...initialAiHand];
+            currentPlayer = Math.random() < 0.5 ? "player" : "ai";
+            startMessage = {
+              text:
+                currentPlayer === "player" ? "Player Starts!" : "AI Starts!",
+              opacity: 1,
+              time: Date.now(),
+            };
+            if (currentPlayer === "ai") setTimeout(aiMove, 1000);
+            drawRequested = true;
+          }
+        };
+        drawRequested = true;
+      }
+      preloadImages([...cardImages, boardImage, backImage], () => {
+        resizeCanvas();
+        window.FarcadeSDK.singlePlayer.actions.ready();
+      });
+
+      function drawCard(
+        x,
+        y,
+        card,
+        width,
+        height,
+        isSelected = false,
+        isDragging = false,
+        isBack = false,
+        oldOwner = null,
+        isHovered = false,
+        flipProgress = null
+      ) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scaleFactor, scaleFactor);
+
+        ctx.beginPath();
+        ctx.rect(0, 0, width, height);
+        ctx.clip();
+
+        if (isBack) {
+          ctx.fillStyle = "#CCCCCC";
+          ctx.fillRect(0, 0, width, height);
+          if (backImage.complete && backImage.naturalWidth) {
+            ctx.drawImage(backImage, 0, 0, width, height);
+          }
+        } else {
+          let fillStyle;
+          if (flipProgress !== null && oldOwner) {
+            const playerColor = { r: 255, g: 153, b: 153 }; // #FF9999
+            const aiColor = { r: 122, g: 199, b: 232 }; // #7AC7E8
+            const startColor = oldOwner === "player" ? playerColor : aiColor;
+            const endColor = card.owner === "player" ? playerColor : aiColor;
+            const r = Math.round(
+              startColor.r + (endColor.r - startColor.r) * flipProgress
+            );
+            const g = Math.round(
+              startColor.g + (endColor.g - startColor.g) * flipProgress
+            );
+            const b = Math.round(
+              startColor.b + (endColor.b - startColor.b) * flipProgress
+            );
+            fillStyle = `rgb(${r}, ${g}, ${b})`;
+          } else {
+            fillStyle = card.owner === "player" ? "#FF9999" : "#7AC7E8";
+          }
+          ctx.fillStyle = fillStyle;
+          ctx.fillRect(0, 0, width, height);
+
+          ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
+          ctx.shadowBlur = 4;
+          ctx.shadowOffsetX = 2;
+          ctx.shadowOffsetY = 2;
+          ctx.fillRect(0, 0, width, height);
+          ctx.shadowColor = "transparent";
+        }
+
+        if (!isBack) {
+          const cardImage = cardImages[card.imageIndex] || new Image();
+          if (cardImage.complete && cardImage.naturalWidth) {
+            ctx.drawImage(cardImage, 0, 0, width, height);
+          } else {
+            ctx.fillStyle = "#666666";
+            ctx.fillRect(0, 0, width, height);
+          }
+        }
+
+        if (!isBack) {
+          ctx.font = `bold 18px Arial`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+
+          const offsetX = 22;
+          const offsetY = 22;
+          const spacing = 10;
+
+          ctx.fillStyle = "#ffffff";
+          ctx.strokeStyle = "#000000";
+          ctx.lineWidth = 2;
+          ctx.strokeText(
+            card.values[0] === 10 ? "A" : card.values[0],
+            offsetX,
+            offsetY - spacing
+          );
+          ctx.fillText(
+            card.values[0] === 10 ? "A" : card.values[0],
+            offsetX,
+            offsetY - spacing
+          );
+          ctx.strokeText(
+            card.values[1] === 10 ? "A" : card.values[1],
+            offsetX + spacing,
+            offsetY
+          );
+          ctx.fillText(
+            card.values[1] === 10 ? "A" : card.values[1],
+            offsetX + spacing,
+            offsetY
+          );
+          ctx.strokeText(
+            card.values[2] === 10 ? "A" : card.values[2],
+            offsetX,
+            offsetY + spacing
+          );
+          ctx.fillText(
+            card.values[2] === 10 ? "A" : card.values[2],
+            offsetX,
+            offsetY + spacing
+          );
+          ctx.strokeText(
+            card.values[3] === 10 ? "A" : card.values[3],
+            offsetX - spacing,
+            offsetY
+          );
+          ctx.fillText(
+            card.values[3] === 10 ? "A" : card.values[3],
+            offsetX - spacing,
+            offsetY
+          );
+        }
+
+        ctx.restore();
+      }
+
+      function checkCapture(index, card) {
+        const row = Math.floor(index / 3);
+        const col = index % 3;
+        let captures = [];
+        let specialCaptures = [];
+        let chainCaptures = [];
+
+        if (
+          row > 0 &&
+          board[index - 3] &&
+          board[index - 3].owner !== card.owner
+        ) {
+          if (card.values[0] > board[index - 3].values[2]) {
+            captures.push(index - 3);
+          }
+        }
+        if (
+          col < 2 &&
+          board[index + 1] &&
+          board[index + 1].owner !== card.owner
+        ) {
+          if (card.values[1] > board[index + 1].values[3]) {
+            captures.push(index + 1);
+          }
+        }
+        if (
+          row < 2 &&
+          board[index + 3] &&
+          board[index + 3].owner !== card.owner
+        ) {
+          if (card.values[2] > board[index + 3].values[0]) {
+            captures.push(index + 3);
+          }
+        }
+        if (
+          col > 0 &&
+          board[index - 1] &&
+          board[index - 1].owner !== card.owner
+        ) {
+          if (card.values[3] > board[index - 1].values[1]) {
+            captures.push(index - 1);
+          }
+        }
+
+        if (activeRules.includes("Equal")) {
+          const equalMatches = [];
+          if (row > 0 && board[index - 3]) {
+            if (card.values[0] === board[index - 3].values[2]) {
+              equalMatches.push({
+                index: index - 3,
+                owner: board[index - 3].owner,
+              });
+            }
+          }
+          if (col < 2 && board[index + 1]) {
+            if (card.values[1] === board[index + 1].values[3]) {
+              equalMatches.push({
+                index: index + 1,
+                owner: board[index + 1].owner,
+              });
+            }
+          }
+          if (row < 2 && board[index + 3]) {
+            if (card.values[2] === board[index + 3].values[0]) {
+              equalMatches.push({
+                index: index + 3,
+                owner: board[index + 3].owner,
+              });
+            }
+          }
+          if (col > 0 && board[index - 1]) {
+            if (card.values[3] === board[index - 1].values[1]) {
+              equalMatches.push({
+                index: index - 1,
+                owner: board[index - 1].owner,
+              });
+            }
+          }
+          if (equalMatches.length >= 2) {
+            const opponentCaptures = equalMatches
+              .filter((m) => m.owner !== card.owner)
+              .map((m) => m.index);
+            specialCaptures.push(...opponentCaptures);
+            captures.push(...opponentCaptures);
+            if (opponentCaptures.length > 0) {
+              ruleMessage = {
+                text: "EQUAL Applied!",
+                opacity: 1,
+                time: Date.now(),
+              };
+            }
+          }
+        }
+
+        if (activeRules.includes("Sum")) {
+          const sumMatches = [];
+          if (row > 0 && board[index - 3]) {
+            sumMatches.push({
+              index: index - 3,
+              sum: card.values[0] + board[index - 3].values[2],
+              owner: board[index - 3].owner,
+            });
+          }
+          if (col < 2 && board[index + 1]) {
+            sumMatches.push({
+              index: index + 1,
+              sum: card.values[1] + board[index + 1].values[3],
+              owner: board[index + 1].owner,
+            });
+          }
+          if (row < 2 && board[index + 3]) {
+            sumMatches.push({
+              index: index + 3,
+              sum: card.values[2] + board[index + 3].values[0],
+              owner: board[index + 3].owner,
+            });
+          }
+          if (col > 0 && board[index - 1]) {
+            sumMatches.push({
+              index: index - 1,
+              sum: card.values[3] + board[index - 1].values[1],
+              owner: board[index - 1].owner,
+            });
+          }
+          const sums = sumMatches.map((m) => m.sum);
+          const commonSum = sums.find((sum, i) => sums.indexOf(sum) !== i);
+          if (
+            commonSum &&
+            sumMatches.filter((m) => m.sum === commonSum).length >= 2
+          ) {
+            const opponentCaptures = sumMatches
+              .filter((m) => m.sum === commonSum && m.owner !== card.owner)
+              .map((m) => m.index);
+            specialCaptures.push(...opponentCaptures);
+            captures.push(...opponentCaptures);
+            if (opponentCaptures.length > 0) {
+              ruleMessage = {
+                text: "SUM Applied!",
+                opacity: 1,
+                time: Date.now(),
+              };
+            }
+          }
+        }
+
+        captures = [...new Set(captures)];
+        chainCaptures.push(...captures);
+
+        if (activeRules.includes("Chain") && specialCaptures.length >= 2) {
+          specialCaptures.forEach((chainIndex) => {
+            const chainRow = Math.floor(chainIndex / 3);
+            const chainCol = chainIndex % 3;
+            const chainCard = board[chainIndex];
+            const newOwner = card.owner;
+
+            let newCaptures = [];
+            if (
+              chainRow > 0 &&
+              board[chainIndex - 3] &&
+              board[chainIndex - 3].owner !== newOwner
+            ) {
+              if (chainCard.values[0] > board[chainIndex - 3].values[2]) {
+                newCaptures.push(chainIndex - 3);
+              }
+            }
+            if (
+              chainCol < 2 &&
+              board[chainIndex + 1] &&
+              board[chainIndex + 1].owner !== newOwner
+            ) {
+              if (chainCard.values[1] > board[chainIndex + 1].values[3]) {
+                newCaptures.push(chainIndex + 1);
+              }
+            }
+            if (
+              chainRow < 2 &&
+              board[chainIndex + 3] &&
+              board[chainIndex + 3].owner !== newOwner
+            ) {
+              if (chainCard.values[2] > board[chainIndex + 3].values[0]) {
+                newCaptures.push(chainIndex + 3);
+              }
+            }
+            if (
+              chainCol > 0 &&
+              board[chainIndex - 1] &&
+              board[chainIndex - 1].owner !== newOwner
+            ) {
+              if (chainCard.values[3] > board[chainIndex - 1].values[1]) {
+                newCaptures.push(chainIndex - 1);
+              }
+            }
+
+            newCaptures = [...new Set(newCaptures)].filter(
+              (idx) => !chainCaptures.includes(idx)
+            );
+            chainCaptures.push(...newCaptures);
+          });
+          if (chainCaptures.length > captures.length) {
+            ruleMessage = {
+              text: "CHAIN Applied!",
+              opacity: 1,
+              time: Date.now(),
+            };
+          }
+        }
+
+        chainCaptures.forEach((i) => {
+          const oldOwner = board[i].owner;
+          board[i].owner = card.owner;
+          flippingCards.push({ index: i, progress: 0, ease: 0 });
+          if (oldOwner === "player" && card.owner === "ai") {
+            playerScore--;
+            aiScore++;
+          } else if (oldOwner === "ai" && card.owner === "player") {
+            aiScore--;
+            playerScore++;
+          }
+          const flipSound = document.getElementById("flipSound");
+          if (flipSound && !backgroundMusic.muted) {
+            flipSound.currentTime = 0;
+            flipSound.play();
+          }
+          try {
+            window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+          } catch (e) {
+            console.warn("Haptic feedback failed:", e);
+          }
+        });
+      }
+
+      function aiMove() {
+        if (currentPlayer !== "ai" || gameOver) return;
+        const emptyCells = board
+          .map((cell, i) => (cell ? -1 : i))
+          .filter((i) => i >= 0);
+        if (emptyCells.length === 0 || aiHand.length === 0) {
+          endGame();
+          return;
+        }
+
+        let bestMove = null;
+        let bestScore = -1;
+        emptyCells.forEach((cell) => {
+          aiHand.forEach((card, cardIndex) => {
+            const tempBoard = [...board];
+            tempBoard[cell] = { ...card, owner: "ai" };
+            let captures = [];
+            let specialCaptures = [];
+            const row = Math.floor(cell / 3);
+            const col = cell % 3;
+
+            if (
+              row > 0 &&
+              tempBoard[cell - 3] &&
+              tempBoard[cell - 3].owner === "player"
+            ) {
+              if (card.values[0] > tempBoard[cell - 3].values[2])
+                captures.push(cell - 3);
+            }
+            if (
+              col < 2 &&
+              tempBoard[cell + 1] &&
+              tempBoard[cell + 1].owner === "player"
+            ) {
+              if (card.values[1] > tempBoard[cell + 1].values[3])
+                captures.push(cell + 1);
+            }
+            if (
+              row < 2 &&
+              tempBoard[cell + 3] &&
+              tempBoard[cell + 3].owner === "player"
+            ) {
+              if (card.values[2] > tempBoard[cell + 3].values[0])
+                captures.push(cell + 3);
+            }
+            if (
+              col > 0 &&
+              tempBoard[cell - 1] &&
+              tempBoard[cell - 1].owner === "player"
+            ) {
+              if (card.values[3] > tempBoard[cell - 1].values[1])
+                captures.push(cell - 1);
+            }
+
+            if (activeRules.includes("Equal")) {
+              const equalMatches = [];
+              if (row > 0 && tempBoard[cell - 3]) {
+                if (card.values[0] === tempBoard[cell - 3].values[2]) {
+                  equalMatches.push({
+                    index: cell - 3,
+                    owner: tempBoard[cell - 3].owner,
+                  });
+                }
+              }
+              if (col < 2 && tempBoard[cell + 1]) {
+                if (card.values[1] === tempBoard[cell + 1].values[3]) {
+                  equalMatches.push({
+                    index: cell + 1,
+                    owner: tempBoard[cell + 1].owner,
+                  });
+                }
+              }
+              if (row < 2 && tempBoard[cell + 3]) {
+                if (card.values[2] === tempBoard[cell + 3].values[0]) {
+                  equalMatches.push({
+                    index: cell + 3,
+                    owner: tempBoard[cell + 3].owner,
+                  });
+                }
+              }
+              if (col > 0 && tempBoard[cell - 1]) {
+                if (card.values[3] === tempBoard[cell - 1].values[1]) {
+                  equalMatches.push({
+                    index: cell - 1,
+                    owner: tempBoard[cell - 1].owner,
+                  });
+                }
+              }
+              if (equalMatches.length >= 2) {
+                const opponentCaptures = equalMatches
+                  .filter((m) => m.owner === "player")
+                  .map((m) => m.index);
+                specialCaptures.push(...opponentCaptures);
+                captures.push(...opponentCaptures);
+              }
+            }
+
+            if (activeRules.includes("Sum")) {
+              const sumMatches = [];
+              if (row > 0 && tempBoard[cell - 3]) {
+                sumMatches.push({
+                  index: cell - 3,
+                  sum: card.values[0] + tempBoard[cell - 3].values[2],
+                  owner: tempBoard[cell - 3].owner,
+                });
+              }
+              if (col < 2 && tempBoard[cell + 1]) {
+                sumMatches.push({
+                  index: cell + 1,
+                  sum: card.values[1] + tempBoard[cell + 1].values[3],
+                  owner: tempBoard[cell + 1].owner,
+                });
+              }
+              if (row < 2 && tempBoard[cell + 3]) {
+                sumMatches.push({
+                  index: cell + 3,
+                  sum: card.values[2] + tempBoard[cell + 3].values[0],
+                  owner: tempBoard[cell + 3].owner,
+                });
+              }
+              if (col > 0 && tempBoard[cell - 1]) {
+                sumMatches.push({
+                  index: cell - 1,
+                  sum: card.values[3] + tempBoard[cell - 1].values[1],
+                  owner: tempBoard[cell - 1].owner,
+                });
+              }
+              const sums = sumMatches.map((m) => m.sum);
+              const commonSum = sums.find((sum, i) => sums.indexOf(sum) !== i);
+              if (
+                commonSum &&
+                sumMatches.filter((m) => m.sum === commonSum).length >= 2
+              ) {
+                const opponentCaptures = sumMatches
+                  .filter((m) => m.sum === commonSum && m.owner === "player")
+                  .map((m) => m.index);
+                specialCaptures.push(...opponentCaptures);
+                captures.push(...opponentCaptures);
+              }
+            }
+
+            if (activeRules.includes("Chain") && specialCaptures.length >= 2) {
+              specialCaptures.forEach((chainIndex) => {
+                const chainRow = Math.floor(chainIndex / 3);
+                const chainCol = chainIndex % 3;
+                const chainCard = tempBoard[chainIndex] || card;
+
+                let newCaptures = [];
+                if (
+                  chainRow > 0 &&
+                  tempBoard[chainIndex - 3] &&
+                  tempBoard[chainIndex - 3].owner === "player"
+                ) {
+                  if (chainCard.values[0] > tempBoard[chainIndex - 3].values[2])
+                    newCaptures.push(chainIndex - 3);
+                }
+                if (
+                  chainCol < 2 &&
+                  tempBoard[chainIndex + 1] &&
+                  tempBoard[chainIndex + 1].owner === "player"
+                ) {
+                  if (chainCard.values[1] > tempBoard[chainIndex + 1].values[3])
+                    newCaptures.push(chainIndex + 1);
+                }
+                if (
+                  chainRow < 2 &&
+                  tempBoard[chainIndex + 3] &&
+                  tempBoard[chainIndex + 3].owner === "player"
+                ) {
+                  if (chainCard.values[2] > tempBoard[chainIndex + 3].values[0])
+                    newCaptures.push(chainIndex + 3);
+                }
+                if (
+                  chainCol > 0 &&
+                  tempBoard[chainIndex - 1] &&
+                  tempBoard[chainIndex - 1].owner === "player"
+                ) {
+                  if (chainCard.values[3] > tempBoard[chainIndex - 1].values[1])
+                    newCaptures.push(chainIndex - 1);
+                }
+
+                newCaptures = newCaptures.filter(
+                  (idx) => !captures.includes(idx)
+                );
+                captures.push(...newCaptures);
+              });
+            }
+
+            const score = captures.length;
+            if (score > bestScore) {
+              bestScore = score;
+              bestMove = { cell, cardIndex };
+            }
+          });
+        });
+
+        if (bestMove) {
+          const { cell, cardIndex } = bestMove;
+          board[cell] = aiHand[cardIndex];
+          checkCapture(cell, board[cell]);
+          aiHand.splice(cardIndex, 1);
+          currentPlayer = "player";
+          if (
+            board.every((cell) => cell) ||
+            (playerHand.length === 0 && aiHand.length === 0)
+          ) {
+            endGame();
+          }
+        }
+        drawRequested = true;
+      }
+
+      function endGame() {
+        gameOver = true;
+        clearInterval(timerInterval);
+        if (playerScore > aiScore) {
+          totalScore += Math.floor(10000 * Math.max(1, 2 - gameTime / 60));
+          gameOver = false;
+          setTimeout(showCardStealScreen, 2000);
+        } else {
+          setTimeout(() => {
+            if (playerScore === aiScore) {
+              gameOver = false;
+              initGame();
+            } else {
+              try {
+                const finalScore =
+                  level === 1 && playerScore <= aiScore
+                    ? Math.max(totalScore, 100)
+                    : totalScore;
+                window.FarcadeSDK.singlePlayer.actions.gameOver({
+                  score: finalScore,
+                });
+              } catch (e) {
+                console.warn("Game over SDK call failed:", e);
+              }
+            }
+          }, 2000);
+        }
+        drawRequested = true;
+      }
+      let dragX = 0;
+      let dragY = 0;
+
+      function handleStart(x, y) {
+        if (
+          tutorialVisible ||
+          levelScreenVisible ||
+          cardStealScreenVisible ||
+          cardSelectionScreenVisible
+        )
+          return;
+        if (gameOver) return;
+        if (currentPlayer !== "player") return;
+
+        const boardY =
+          aiHandY * scaleFactor +
+          aiCardHeightPx * scaleFactor +
+          boardTopMargin * scaleFactor;
+        const handY = boardY + boardHeightPx * scaleFactor + 20 * scaleFactor;
+        const scaledCardWidth = handCardWidthPx * scaleFactor;
+        const totalHandWidth = scaledCardWidth * playerHand.length;
+        let handX = (canvas.width - totalHandWidth) / 2;
+        handX = Math.max(0, Math.min(handX, canvas.width - totalHandWidth));
+
+        if (y > handY && y < handY + handCardHeightPx * scaleFactor) {
+          for (let i = playerHand.length - 1; i >= 0; i--) {
+            const cardX = handX + i * scaledCardWidth;
+            const cardY = handY;
+            if (
+              x >= cardX &&
+              x < cardX + scaledCardWidth &&
+              y >= cardY &&
+              y < cardY + handCardHeightPx * scaleFactor
+            ) {
+              draggingCard = i;
+              hoveredCard = null;
+              dragOffsetX = (-handCardWidthPx / 2) * scaleFactor;
+              dragOffsetY = (-handCardHeightPx / 2) * scaleFactor;
+              dragX = x;
+              dragY = y;
+              drawRequested = true;
+              break;
+            }
+          }
+        }
+      }
+      function handleMove(x, y) {
+        dragX = x;
+        dragY = y;
+
+        const boardY =
+          aiHandY * scaleFactor +
+          aiCardHeightPx * scaleFactor +
+          boardTopMargin * scaleFactor;
+        const handY = boardY + boardHeightPx * scaleFactor + 20 * scaleFactor;
+        const scaledCardWidth = handCardWidthPx * scaleFactor;
+        const totalHandWidth = scaledCardWidth * playerHand.length;
+        let handX = (canvas.width - totalHandWidth) / 2;
+        handX = Math.max(0, Math.min(handX, canvas.width - totalHandWidth));
+
+        if (
+          draggingCard === null &&
+          y > handY &&
+          y < handY + handCardHeightPx * scaleFactor
+        ) {
+          hoveredCard = null;
+          for (let i = playerHand.length - 1; i >= 0; i--) {
+            const cardX = handX + i * scaledCardWidth;
+            const cardY = handY;
+            if (
+              x >= cardX &&
+              x < cardX + scaledCardWidth &&
+              y >= cardY &&
+              y < cardY + handCardHeightPx * scaleFactor
+            ) {
+              hoveredCard = i;
+              break;
+            }
+          }
+        } else if (draggingCard === null) {
+          hoveredCard = null;
+        }
+
+        const boardWidth = boardWidthPx * scaleFactor;
+        const boardHeight = boardHeightPx * scaleFactor;
+        const cellWidth = boardWidth / 3;
+        const cellHeight = boardHeight / 3;
+        const boardX = (canvas.width - boardWidth) / 2;
+
+        highlightedCell = -1;
+        if (
+          x >= boardX &&
+          x < boardX + boardWidth &&
+          y >= boardY &&
+          y < boardY + boardHeight
+        ) {
+          const col = Math.floor((x - boardX) / cellWidth);
+          const row = Math.floor((y - boardY) / cellHeight);
+          const index = row * 3 + col;
+          if (!board[index]) highlightedCell = index;
+        }
+
+        drawRequested = true;
+      }
+
+      function handleEnd() {
+        if (draggingCard === null) return;
+        const boardWidth = boardWidthPx * scaleFactor;
+        const boardHeight = boardHeightPx * scaleFactor;
+        const cellWidth = boardWidth / 3;
+        const cellHeight = boardHeight / 3;
+        const boardX = (canvas.width - boardWidth) / 2;
+        const boardY =
+          aiHandY * scaleFactor +
+          aiCardHeightPx * scaleFactor +
+          boardTopMargin * scaleFactor;
+        if (
+          dragX >= boardX &&
+          dragX < boardX + boardWidth &&
+          dragY >= boardY &&
+          dragY < boardY + boardHeight
+        ) {
+          const col = Math.floor((dragX - boardX) / cellWidth);
+          const row = Math.floor((dragY - boardY) / cellHeight);
+          const index = row * 3 + col;
+          if (!board[index]) {
+            board[index] = playerHand[draggingCard];
+            checkCapture(index, board[index]);
+            playerHand.splice(draggingCard, 1);
+            currentPlayer = "ai";
+            try {
+              window.FarcadeSDK.singlePlayer.actions.hapticFeedback();
+            } catch (e) {
+              console.warn("Haptic feedback failed:", e);
+            }
+            if (
+              board.every((cell) => cell) ||
+              (playerHand.length === 0 && aiHand.length === 0)
+            ) {
+              endGame();
+            } else {
+              setTimeout(aiMove, 1000);
+            }
+          }
+        }
+        draggingCard = null;
+        hoveredCard = null;
+        highlightedCell = -1;
+        drawRequested = true;
+      }
+
+      canvas.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        const touch = e.touches[0];
+        const rect = canvas.getBoundingClientRect();
+        handleStart(
+          (touch.clientX - rect.left) * (canvas.width / rect.width),
+          (touch.clientY - rect.top) * (canvas.height / rect.height)
+        );
+      });
+
+      canvas.addEventListener("touchmove", (e) => {
+        e.preventDefault();
+        const touch = e.touches[0];
+        const rect = canvas.getBoundingClientRect();
+        handleMove(
+          (touch.clientX - rect.left) * (canvas.width / rect.width),
+          (touch.clientY - rect.top) * (canvas.height / rect.height)
+        );
+      });
+
+      canvas.addEventListener("touchend", (e) => {
+        e.preventDefault();
+        handleEnd();
+      });
+
+      canvas.addEventListener("mousedown", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        handleStart(
+          (e.clientX - rect.left) * (canvas.width / rect.width),
+          (e.clientY - rect.top) * (canvas.height / rect.height)
+        );
+      });
+
+      canvas.addEventListener("mousemove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        handleMove(
+          (e.clientX - rect.left) * (canvas.width / rect.width),
+          (e.clientY - rect.top) * (canvas.height / rect.height)
+        );
+      });
+
+      canvas.addEventListener("mouseup", () => {
+        handleEnd();
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+
+      let lastFrameTime = 0;
+      function gameLoop(time) {
+        if (!drawRequested && time - lastFrameTime < 16) {
+          requestAnimationFrame(gameLoop);
+          return;
+        }
+        lastFrameTime = time;
+        draw();
+        requestAnimationFrame(gameLoop);
+      }
+
+      function draw() {
+        if (!drawRequested) return;
+        drawRequested = false;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (levelScreenVisible && Date.now() - levelScreenStartTime < 3000) {
+          ctx.fillStyle = "rgba(255, 245, 157, 0.9)"; // Pastel yellow
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.font = "48px 'Bubblegum Sans'";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.shadowColor = "rgba(0, 0, 0, 0.2)";
+          ctx.shadowBlur = 2;
+          ctx.fillStyle = "#FF9999"; // Pastel coral
+          ctx.fillText(
+            `Level ${level}`,
+            canvas.width / 2,
+            canvas.height / 2 - 60 * scaleFactor
+          );
+          ctx.textShadow =
+            "-2px -2px 0 black, 2px -2px 0 black, -2px 2px 0 black, " +
+            "2px 2px 0 black, -2px 0px 0 black, 2px 0px 0 black, " +
+            "0px 2px 0 black, 0px -2px 0 black";
+          ctx.fillText(
+            `Level ${level}`,
+            canvas.width / 2,
+            canvas.height / 2 - 60 * scaleFactor
+          );
+          ctx.textShadow = "none";
+          ctx.font = "36px 'Bubblegum Sans'";
+          ctx.fillStyle = "#333333";
+          ctx.fillText(opponentName, canvas.width / 2, canvas.height / 2);
+          ctx.font = "24px 'Bubblegum Sans'";
+          ctx.fillStyle = "#333333";
+          ctx.fillText(
+            "Rules:",
+            canvas.width / 2,
+            canvas.height / 2 + 60 * scaleFactor
+          );
+          ctx.fillStyle = "#ff9999"; // Pastel coral for rules
+          const rulesText =
+            activeRules.length > 0 ? activeRules.join(", ") : "None";
+          ctx.fillText(
+            rulesText,
+            canvas.width / 2,
+            canvas.height / 2 + 90 * scaleFactor
+          );
+          ctx.shadowColor = "transparent";
+          ctx.shadowBlur = 0;
+          drawRequested = true;
+          return;
+        } else {
+          levelScreenVisible = false;
+        }
+
+        if (cardStealScreenVisible || cardSelectionScreenVisible) {
+          document.getElementById("infoButton").style.display = "none";
+          drawRequested = true;
+          return;
+        }
+
+        document.getElementById("infoButton").style.display =
+          !tutorialVisible && !gameOver ? "flex" : "none";
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+        for (let y = 0; y < canvas.height; y += 10 * scaleFactor) {
+          ctx.fillRect(0, y, canvas.width, 2 * scaleFactor);
+        }
+
+        const headerHeight = 60 * scaleFactor;
+        ctx.font = "20px 'Bubblegum Sans'";
+        ctx.fillStyle = "#333333";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.shadowColor = "rgba(0, 0, 0, 0.2)";
+        ctx.shadowBlur = 2;
+        ctx.fillText(
+          `Score: ${totalScore}`,
+          canvas.width / 2 - 50 * scaleFactor,
+          30 * scaleFactor
+        );
+        const timerText = `${Math.floor(gameTime / 60)}:${(gameTime % 60)
+          .toString()
+          .padStart(2, "0")}`;
+        ctx.fillText(
+          timerText,
+          canvas.width / 2 + 50 * scaleFactor,
+          30 * scaleFactor
+        );
+        ctx.shadowColor = "transparent";
+        ctx.shadowBlur = 0;
+
+        const boardWidth = boardWidthPx * scaleFactor;
+        const boardHeight = boardHeightPx * scaleFactor;
+        const cellWidth = boardWidth / 3;
+        const cellHeight = boardHeight / 3;
+        const boardX = (canvas.width - boardWidth) / 2;
+        const boardY =
+          aiHandY * scaleFactor +
+          aiCardHeightPx * scaleFactor +
+          boardTopMargin * scaleFactor;
+
+        ctx.fillStyle = "#333333";
+        ctx.fillRect(boardX, boardY, boardWidth, boardHeight);
+        if (boardImage.complete && boardImage.naturalWidth) {
+          ctx.drawImage(boardImage, boardX, boardY, boardWidth, boardHeight);
+        }
+
+        if (highlightedCell >= 0 && !board[highlightedCell]) {
+          const row = Math.floor(highlightedCell / 3);
+          const col = highlightedCell % 3;
+          ctx.fillStyle = `rgba(255, 255, 255, ${
+            0.2 + 0.1 * Math.sin(Date.now() / 200)
+          })`;
+          ctx.fillRect(
+            boardX + col * cellWidth,
+            boardY + row * cellHeight,
+            cellWidth,
+            cellHeight
+          );
+        }
+
+        board.forEach((card, i) => {
+          if (card) {
+            const row = Math.floor(i / 3);
+            const col = i % 3;
+            const flip = flippingCards.find((f) => f.index === i);
+            if (flip) {
+              ctx.save();
+              ctx.translate(
+                boardX + col * cellWidth + cellWidth / 2,
+                boardY + row * cellHeight + cellHeight / 2
+              );
+              flip.ease = Math.sin((flip.progress * Math.PI) / 2);
+              const angle = flip.ease * Math.PI;
+              ctx.scale(Math.cos(angle), 1);
+              ctx.translate(-cellWidth / 2, -cellHeight / 2);
+              const oldOwner = card.owner === "player" ? "ai" : "player";
+              drawCard(
+                0,
+                0,
+                card,
+                cardWidthPx,
+                cardHeightPx,
+                false,
+                false,
+                false,
+                oldOwner,
+                false,
+                flip.ease
+              );
+              ctx.restore();
+              flip.progress += 0.1 / 5;
+              if (flip.progress >= 1) {
+                flippingCards = flippingCards.filter((f) => f.index !== i);
+              }
+            } else {
+              drawCard(
+                boardX + col * cellWidth,
+                boardY + row * cellHeight,
+                card,
+                cardWidthPx,
+                cardHeightPx
+              );
+            }
+          }
+        });
+
+        const scaledCardWidth = handCardWidthPx * scaleFactor;
+        const playerTotalHandWidth = scaledCardWidth * playerHand.length;
+        let playerHandX = (canvas.width - playerTotalHandWidth) / 2;
+        playerHandX = Math.max(
+          0,
+          Math.min(playerHandX, canvas.width - playerTotalHandWidth)
+        );
+        const handY = boardY + boardHeightPx * scaleFactor + 20 * scaleFactor;
+
+        playerHand.forEach((card, i) => {
+          if (i !== draggingCard && i !== hoveredCard) {
+            drawCard(
+              playerHandX + i * scaledCardWidth,
+              handY,
+              card,
+              handCardWidthPx,
+              handCardHeightPx,
+              selectedCard === i
+            );
+          }
+        });
+
+        if (
+          hoveredCard !== null &&
+          hoveredCard !== draggingCard &&
+          playerHand[hoveredCard]
+        ) {
+          drawCard(
+            playerHandX + hoveredCard * scaledCardWidth,
+            handY,
+            playerHand[hoveredCard],
+            handCardWidthPx,
+            handCardHeightPx,
+            selectedCard === hoveredCard,
+            false,
+            false,
+            null,
+            true
+          );
+        }
+
+        const aiScaledCardWidth = aiCardWidthPx * scaleFactor;
+        const aiTotalHandWidth = aiScaledCardWidth * aiHand.length;
+        let aiHandX = (canvas.width - aiTotalHandWidth) / 2;
+        aiHandX = Math.max(
+          0,
+          Math.min(aiHandX, canvas.width - aiTotalHandWidth)
+        );
+
+        aiHand.forEach((card, i) => {
+          drawCard(
+            aiHandX + i * aiScaledCardWidth,
+            aiHandY * scaleFactor,
+            card,
+            aiCardWidthPx,
+            aiCardHeightPx,
+            false,
+            false,
+            activeRules.includes("Open") ? false : true
+          );
+        });
+
+        if (draggingCard !== null && playerHand[draggingCard]) {
+          drawCard(
+            dragX + dragOffsetX,
+            dragY + dragOffsetY,
+            playerHand[draggingCard],
+            handCardWidthPx,
+            handCardHeightPx,
+            true,
+            true,
+            false,
+            null,
+            true
+          );
+        }
+
+        ctx.font = "20px 'Bubblegum Sans'";
+        ctx.textAlign = "center";
+        const indicatorXLeft = 35 * scaleFactor;
+        const indicatorXRight = 465 * scaleFactor;
+        const indicatorY = canvas.height / 2;
+        ctx.shadowColor = "rgba(0, 0, 0, 0.2)";
+        ctx.shadowBlur = 2;
+        ctx.fillStyle = "#000000";
+        ctx.fillText("AI", indicatorXLeft, indicatorY - 30 * scaleFactor);
+        ctx.font = "56px 'Bubblegum Sans'";
+        ctx.fillText(aiScore, indicatorXLeft, indicatorY + 30 * scaleFactor);
+        ctx.font = "20px 'Bubblegum Sans'";
+        ctx.fillText("YOU", indicatorXRight, indicatorY - 30 * scaleFactor);
+        ctx.font = "56px 'Bubblegum Sans'";
+        ctx.fillText(
+          playerScore,
+          indicatorXRight,
+          indicatorY + 30 * scaleFactor
+        );
+        ctx.shadowColor = "transparent";
+        ctx.shadowBlur = 0;
+
+        // Start Message
+        if (startMessage.opacity > 0 && Date.now() - startMessage.time < 5000) {
+          ctx.fillStyle =
+            startMessage.text === "Player Starts!"
+              ? "rgba(255, 153, 153, 0.7)" // Pastel coral for player
+              : "rgba(122, 199, 232, 0.7)"; // Pastel blue for AI
+          ctx.strokeStyle = "#333333"; // Black border
+          ctx.lineWidth = 3 * scaleFactor;
+          ctx.beginPath();
+          ctx.roundRect(
+            canvas.width / 2 - 140 * scaleFactor,
+            canvas.height / 2 - 35 * scaleFactor,
+            280 * scaleFactor,
+            70 * scaleFactor,
+            10 * scaleFactor
+          );
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#333333";
+          ctx.font = "30px 'Bubblegum Sans'";
+          ctx.textAlign = "center";
+          ctx.fillText(startMessage.text, canvas.width / 2, canvas.height / 2);
+          startMessage.opacity -= 0.00333;
+          drawRequested = true;
+        }
+
+        // Rule Message
+        if (ruleMessage.opacity > 0 && Date.now() - ruleMessage.time < 5000) {
+          ctx.fillStyle = "rgba(255, 245, 157, 0.7)"; // Softer pastel yellow
+          ctx.strokeStyle = "#333333"; // Black border
+          ctx.lineWidth = 3 * scaleFactor;
+          ctx.beginPath();
+          ctx.roundRect(
+            canvas.width / 2 - 140 * scaleFactor,
+            canvas.height / 2 - 45 * scaleFactor,
+            280 * scaleFactor,
+            70 * scaleFactor,
+            10 * scaleFactor
+          );
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#333333";
+          ctx.font = "36px 'Bubblegum Sans'";
+          ctx.textAlign = "center";
+          ctx.shadowColor = "rgba(255, 255, 255, 0.7)";
+          ctx.shadowBlur = 4;
+          ctx.fillText(ruleMessage.text, canvas.width / 2, canvas.height / 2);
+          ctx.shadowColor = "transparent";
+          ctx.shadowBlur = 0;
+          ruleMessage.opacity -= 0.00333;
+          drawRequested = true;
+        }
+
+        if (
+          gameOver &&
+          !cardStealScreenVisible &&
+          !cardSelectionScreenVisible
+        ) {
+          ctx.fillStyle = "rgba(255, 245, 157, 0.9)"; // Pastel yellow
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#000000"; // Black text
+          ctx.font = "36px 'Bubblegum Sans'";
+          ctx.textAlign = "center";
+          const result =
+            playerScore > aiScore
+              ? "You Win!"
+              : playerScore < aiScore
+              ? "AI Wins!"
+              : "DRAW";
+          ctx.fillText(result, canvas.width / 2, canvas.height / 2);
+        }
+
+        if (flippingCards.length > 0) {
+          drawRequested = true;
+        }
+      }
+    </script>
+  </body>
+</html>
